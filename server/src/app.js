@@ -71,6 +71,26 @@ export function createApp(overrides = {}) {
     return 'configured_unverified';
   }
 
+  // Helpful root route so opening the API URL in a browser never shows "Cannot GET /".
+  app.get('/', (_req, res) => {
+    const cfg = getConfig();
+    const configured = Boolean(cfg.geminiApiKey);
+    res.json({
+      service: 'BriefReady API',
+      status: 'ok',
+      message: cfg.isProduction
+        ? 'Backend API is running. Open the BriefReady frontend app to use the workspace.'
+        : 'Backend API is running. Open http://localhost:5173 in your browser to use the BriefReady UI.',
+      endpoints: {
+        health: 'GET /api/health',
+        analyze: 'POST /api/analyze',
+      },
+      geminiConfigured: configured,
+      configuredModel: configured ? cfg.geminiModel : null,
+      serviceStatus: getServiceStatus(cfg),
+    });
+  });
+
   // Quota-free health check — separates credential presence from live inference status.
   app.get('/api/health', (_req, res) => {
     const cfg = getConfig();
@@ -227,3 +247,6 @@ export function createApp(overrides = {}) {
 
   return app;
 }
+
+const defaultApp = createApp();
+export default defaultApp;
